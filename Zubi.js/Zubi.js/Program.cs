@@ -54,7 +54,7 @@ namespace Zubi.js
             Console.WriteLine($"Master:      {session.MasterToken.Substring(0, 12)}…");
             Console.WriteLine($"Abriendo:    {url}");
 
-            BrowserLauncher.Launch(url, configBrowser);
+            BrowserLauncher.Launch(url, configBrowser, srcPath);
 
             Console.WriteLine("Debug port ready");
 

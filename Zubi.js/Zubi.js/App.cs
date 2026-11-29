@@ -31,10 +31,8 @@ namespace Zubi.js
         /// </summary>
         public static readonly bool IsDebugging;
 
-        /// <summary>
-        /// 
-        /// </summary>
-        public static BrowserData Browser { get; internal set; }
+        public static BrowserData? _Browser;
+        public static BrowserData Browser => _Browser!;
 
         internal static Process? _Process;
         public static Process Process => _Process!;
@@ -55,7 +53,6 @@ namespace Zubi.js
 
             Platform = platform;
             IsDebugging = System.Diagnostics.Debugger.IsAttached;
-            Browser = new BrowserData(BrowserEngine.Unknown.ToString(), BrowserEngine.Unknown);
         }
 
         public static void Close()

@@ -236,22 +236,20 @@ namespace Zubi.js.Helpers
             Platform = App.Platform;
         }
 
-        public static void Launch(string url, ConfigBrowser config, string profileName = "Default")
+        public static void Launch(string url, ConfigBrowser config, string directory, string profileName = "Default")
         {
-            var mode = config.Mode;
-            var state = config.State;
-
             var (exe, candidate) = FindBrowser(config.Name);
             //var (exe, candidate) = FindBrowser("Firefox");
 
             if (exe is null || candidate is null)
             {
+                App._Browser = new BrowserData(BrowserEngine.Unknown.ToString(), BrowserEngine.Unknown, directory);
                 App._Process = LaunchDefaultBrowser(url);
                 return;
             }
 
             // 1. Registrar el navegador lanzado
-            App.Browser = new BrowserData(candidate.Name, candidate.Engine, exe, url, config.DebugPort);
+            App._Browser = new BrowserData(candidate.Name, candidate.Engine, directory, exe, url, config.DebugPort);
 
             // 2. Adaptar argumentos según el motor
             var psi = BuildProcessStartInfo(exe, candidate.Engine, url, config, profileName, out string ? profileDir);
@@ -277,7 +275,7 @@ namespace Zubi.js.Helpers
             }
 
             // 5. Limpieza de perfil temporal solo para motores que la soportan
-            if (mode == ProfileMode.Temporary && proc is not null && profileDir is not null &&
+            if (config.Mode == ProfileMode.Temporary && proc is not null && profileDir is not null &&
                 (candidate.Engine == BrowserEngine.Chromium || candidate.Engine == BrowserEngine.Gecko))
             {
                 ScheduleTempProfileCleanup(proc, profileDir);

@@ -12,13 +12,16 @@
 
         public int DebugPort { get; }
 
-        internal BrowserData(string name, BrowserEngine engine, string path = "", string href = "", int debugPort = 0)
+        public string Directory { get; }
+
+        internal BrowserData(string name, BrowserEngine engine, string directory, string path = "", string href = "", int debugPort = 0)
         {
             Name = name;
             Engine = engine;
             Path = path;
             Href = href;
             DebugPort = debugPort;
+            Directory = directory;
         }
     }
 }
