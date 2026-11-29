@@ -46,12 +46,12 @@ namespace Windows.Win32
         private volatile bool _running;
         private readonly ManualResetEventSlim _ready = new(false);
 
-        public Action<WindowBoundsEventArgs>? SizeChanged;
-        public Action<WindowBoundsEventArgs>? Moved;
-        public Action<WindowStateChangedEventArgs>? StateChanged;
-        public Action<WindowActiveEventArgs>? ActiveChanged;
-        public Action<WindowEnabledEventArgs>? EnabledChanged;
-        public Action<WindowVisibilityEventArgs>? VisibilityChanged;
+        public Action<WindowRectEvent>? SizeChanged;
+        public Action<WindowRectEvent>? Moved;
+        public Action<WindowStateEvent>? StateChanged;
+        public Action<WindowIsActiveEvent>? ActiveChanged;
+        public Action<WindowEnabledEvent>? EnabledChanged;
+        public Action<WindowVisibleEvent>? VisibilityChanged;
 
         public WindowEventHook(IntPtr targetHwnd)
         {
@@ -72,7 +72,9 @@ namespace Windows.Win32
                 IsBackground = true,
                 Name = "WindowEventHookThread"
             };
+#pragma warning disable CA1416 // Validar la compatibilidad de la plataforma
             _thread.SetApartmentState(ApartmentState.STA);
+#pragma warning restore CA1416 // Validar la compatibilidad de la plataforma
             _thread.Start();
 
             _ready.Wait(3000);
@@ -193,26 +195,13 @@ namespace Windows.Win32
         private void CheckBounds(uint timestamp)
         {
             var bounds = Utils32.GetWindowRect(_targetHwnd);
-
             var previous = _lastBounds;
 
             if (!bounds.SizeEquals(previous))
-                SizeChanged?.Invoke(new WindowBoundsEventArgs
-                {
-                    Timestamp = timestamp,
-                    State = _lastState,
-                    Bounds = bounds,
-                    PreviousBounds = previous
-                });
+                SizeChanged?.Invoke(new WindowRectEvent(timestamp, bounds, previous));
 
             if (!bounds.LocationEquals(previous))
-                Moved?.Invoke(new WindowBoundsEventArgs
-                {
-                    Timestamp = timestamp,
-                    State = _lastState,
-                    Bounds = bounds,
-                    PreviousBounds = previous
-                });
+                Moved?.Invoke(new WindowRectEvent(timestamp, bounds, previous));
 
             _lastBounds = bounds;
         }
@@ -224,13 +213,7 @@ namespace Windows.Win32
             if (state == _lastState)
                 return;
 
-            StateChanged?.Invoke(new WindowStateChangedEventArgs
-            {
-                Timestamp = timestamp,
-                OldState = _lastState,
-                NewState = state
-            });
-
+            StateChanged?.Invoke(new WindowStateEvent(timestamp, state, _lastState));
             _lastState = state;
         }
 
@@ -241,12 +224,7 @@ namespace Windows.Win32
             if (active == _lastActive)
                 return;
 
-            ActiveChanged?.Invoke(new WindowActiveEventArgs
-            {
-                Timestamp = timestamp,
-                IsActive = active
-            });
-
+            ActiveChanged?.Invoke(new WindowIsActiveEvent(timestamp, active));
             _lastActive = active;
         }
 
@@ -257,12 +235,7 @@ namespace Windows.Win32
             if (enabled == _lastEnabled)
                 return;
 
-            EnabledChanged?.Invoke(new WindowEnabledEventArgs
-            {
-                Timestamp = timestamp,
-                IsEnabled = enabled
-            });
-
+            EnabledChanged?.Invoke(new WindowEnabledEvent(timestamp, enabled));
             _lastEnabled = enabled;
         }
 
@@ -273,12 +246,7 @@ namespace Windows.Win32
             if (visible == _lastVisible)
                 return;
 
-            VisibilityChanged?.Invoke(new WindowVisibilityEventArgs
-            {
-                Timestamp = timestamp,
-                IsVisible = visible
-            });
-
+            VisibilityChanged?.Invoke(new WindowVisibleEvent(timestamp, visible));
             _lastVisible = visible;
         }
 

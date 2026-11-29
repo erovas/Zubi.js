@@ -14,12 +14,13 @@ namespace Windows
 
         #region Events
 
-        public event EventHandler<WindowBoundsEventArgs>? SizeChanged;
-        public event EventHandler<WindowBoundsEventArgs>? Moved;
-        public event EventHandler<WindowStateChangedEventArgs>? StateChanged;
-        public event EventHandler<WindowActiveEventArgs>? ActiveChanged;
-        public event EventHandler<WindowEnabledEventArgs>? EnabledChanged;
-        public event EventHandler<WindowVisibilityEventArgs>? VisibilityChanged;
+        public event EventHandler<WindowSizeEvent>? SizeChanged;
+        public event EventHandler<WindowLocationEvent>? LocationChanged;
+        public event EventHandler<WindowRectEvent>? RectChanged;
+        public event EventHandler<WindowStateEvent>? StateChanged;
+        public event EventHandler<WindowIsActiveEvent>? IsActiveChanged;
+        public event EventHandler<WindowEnabledEvent>? EnabledChanged;
+        public event EventHandler<WindowVisibleEvent>? VisibleChanged;
 
         #endregion
 
@@ -36,11 +37,19 @@ namespace Windows
             Utils32.CheckWindowHandle(Handle);
             hook = new(Handle)
             {
-                SizeChanged = e => SizeChanged?.Invoke(this, e),
-                Moved = e => Moved?.Invoke(this, e),
+                SizeChanged = e =>
+                {
+                    SizeChanged?.Invoke(this, e.Size);
+                    RectChanged?.Invoke(this, e);
+                },
+                Moved = e =>
+                {
+                    LocationChanged?.Invoke(this, e.Location);
+                    RectChanged?.Invoke(this, e);
+                },
                 StateChanged = e => StateChanged?.Invoke(this, e),
-                ActiveChanged = e => ActiveChanged?.Invoke(this, e),
-                VisibilityChanged = e => VisibilityChanged?.Invoke(this, e),
+                ActiveChanged = e => IsActiveChanged?.Invoke(this, e),
+                VisibilityChanged = e => VisibleChanged?.Invoke(this, e),
             };
 
             dragResize = new WindowSizingController(Handle);
@@ -204,24 +213,17 @@ namespace Windows
 
         public void SetRect(int x, int y, int width, int height)
         {
-            var rect = new WindowRect(x, y, width, height);
-            Utils32.SetWindowRect(Handle, rect);
+            Utils32.SetWindowRect(Handle, x, y, width, height);
         }
 
         public void SetSize(int width, int height)
         {
-            var rect = this.Rect;
-            rect.Width = width;
-            rect.Height = height;
-            Utils32.SetWindowRect(Handle, rect);
+            Utils32.SetWindowSize(Handle, width, height);
         }
 
         public void SetLocation(int x, int y)
         {
-            var rect = this.Rect;
-            rect.X = x;
-            rect.Y = y;
-            Utils32.SetWindowRect(Handle, rect);
+            Utils32.SetWindowLocation(Handle, x, y);
         }
 
         #endregion

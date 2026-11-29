@@ -2,8 +2,8 @@
 {
     public sealed class WindowSize
     {
-        public int Width { get; set; }
-        public int Height { get; set; }
+        public int Width { get; init; }
+        public int Height { get; init; }
 
         public WindowSize(int width, int height)
         {

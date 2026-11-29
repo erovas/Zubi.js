@@ -126,7 +126,9 @@ namespace Windows.Win32
                     IsBackground = true,
                     Name = "WindowSizingControllerThread"
                 };
+#pragma warning disable CA1416 // Validar la compatibilidad de la plataforma
                 _thread.SetApartmentState(ApartmentState.STA);
+#pragma warning restore CA1416 // Validar la compatibilidad de la plataforma
                 _thread.Start();
 
                 _ready.Wait(3000);

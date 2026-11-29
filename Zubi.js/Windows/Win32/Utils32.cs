@@ -188,6 +188,28 @@ namespace Windows.Win32
             return SetWindowRect(hwnd, rect.X, rect.Y, rect.Width, rect.Height);
         }
 
+        public static bool SetWindowLocation(IntPtr hwnd, int x, int y)
+        {
+            var rect = GetWindowRect(hwnd);
+            return SetWindowRect(hwnd, x, y, rect.Width, rect.Height);
+        }
+
+        public static bool SetWindowLocation(IntPtr hwnd, WindowLocation location)
+        {
+            return SetWindowLocation(hwnd, location.X, location.Y);
+        }
+
+        public static bool SetWindowSize(IntPtr hwnd, int width, int height)
+        {
+            var rect = GetWindowRect(hwnd);
+            return SetWindowRect(hwnd, rect.X, rect.Y, width, height);
+        }
+
+        public static bool SetWindowSize(IntPtr hwnd, WindowSize size)
+        {
+            return SetWindowSize(hwnd, size.Width, size.Height);
+        }
+
         public static bool GetWindowEnabled(IntPtr hwnd)
         {
             return User32.IsWindowEnabled(hwnd);
