@@ -289,7 +289,7 @@ namespace Zubi.js.PluginManager
         private Plugin CreateInstance(Type type, string pluginName, object[] args)
         {
             JSConvertArgs(args);
-            object? pluginInstance = Activator.CreateInstance(type, args);
+            object? pluginInstance = InstanceCreator.Create(type, args);
 
             if (pluginInstance == null)
                 throw new Exception($"Impossible to build plugin instance [{pluginName}]");

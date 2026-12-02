@@ -43,7 +43,7 @@ namespace Windows.DTOs
 
         #region Buttons & clicks
 
-        // El botón principal pulsado (0: izquierdo, 1: central/rueda, 2: derecho).
+        // El botón principal pulsado (0: izquierdo, 1: central/rueda, 2: derecho, 3: Atrás (X1), 4: Adelante (X2)).
         public int Button { get; }
 
         // Bitmask de todos los botones pulsados en el momento del evento (útil para mousemove o mousedown/mouseup continuos).
@@ -53,5 +53,30 @@ namespace Windows.DTOs
         public int ClickCount { get; }
 
         #endregion
+
+        internal MouseEvent(
+            MouseEventType type, uint timestamp, 
+            int x, int y, 
+            int pageX, int pageY,
+            int clientX, int clientY,
+            bool alt, bool ctrl, bool meta, bool shift, 
+            int button, int buttons, int clickCount)
+        {
+            Type = type;
+            Timestamp = timestamp;
+            X = x;
+            Y = y;
+            PageX = pageX;
+            PageY = pageY;
+            ClientX = clientX;
+            ClientY = clientY;
+            AltKey = alt;
+            CtrlKey = ctrl;
+            MetaKey = meta;
+            ShiftKey = shift;
+            Button = button;
+            Buttons = buttons;
+            ClickCount = clickCount;
+        }
     }
 }

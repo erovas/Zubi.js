@@ -182,8 +182,11 @@
 
                 if(PluginInstances.has(uid))
                     return PluginInstances.get(uid);
-                else
-                    return MakePluginProxy(uid);
+                else {
+                    const instance = MakePluginProxy(uid);
+                    PluginInstances.set(uid, instance);
+                    return instance;
+                }
             }
 
             return obj;

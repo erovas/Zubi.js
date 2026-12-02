@@ -7,5 +7,7 @@ namespace Windows.Win32.Structs
     {
         public int x;
         public int y;
+        internal int X => x;
+        internal int Y => y;
     }
 }
