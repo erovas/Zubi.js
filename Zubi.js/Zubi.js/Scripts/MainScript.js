@@ -476,11 +476,13 @@
         Unload(pluginName){
             return Bridge.Call(PLUGINS, 'Unload', [pluginName]);
         },
+        ClearAll(){
+            return Bridge.Call(PLUGINS, 'DisposeAll', [pluginName]);
+        },
         Navigate(url){
             const u = new URL(url);
             if (u.origin !== location.origin) 
                 u.hash = `zubi?${new URLSearchParams({ token: TOKEN, origin: location.origin })}`
-                //u.hash = `token=${TOKEN}`;
             
             location.href = u.toString();
         }

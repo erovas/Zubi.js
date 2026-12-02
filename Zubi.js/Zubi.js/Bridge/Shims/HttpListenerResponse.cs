@@ -96,6 +96,9 @@ namespace Zubi.js.Bridge.Shims
             var sb = new StringBuilder();
             sb.Append("HTTP/1.1 ").Append(StatusCode).Append(' ').Append(GetReason(StatusCode)).Append("\r\n");
 
+            sb.Append("Date: ").Append(DateTime.UtcNow.ToString("R")).Append("\r\n");  // ← nuevo
+            sb.Append("Connection: close\r\n");                                        // ← nuevo
+
             if (!string.IsNullOrEmpty(ContentType))
                 sb.Append("Content-Type: ").Append(ContentType).Append("\r\n");
 

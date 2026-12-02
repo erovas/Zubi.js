@@ -14,14 +14,15 @@ namespace Zubi.js.Bridge
         private readonly TcpHttpListener _listener = new();
         private readonly string _rootPath;
         private readonly SessionStore _session;
-
+        private readonly Plugins _plugins;
         public Func<HttpListenerContext, Task>? WebSocketHandler { get; set; }
 
-        public FileServer(string baseUrl, string rootPath, SessionStore session)
+        public FileServer(string baseUrl, string rootPath, SessionStore session, Plugins plugins)
         {
             _listener.Prefixes.Add(baseUrl);
             _rootPath = Path.GetFullPath(rootPath);
             _session = session;
+            _plugins = plugins;
         }
 
         public void Start()
@@ -118,7 +119,11 @@ namespace Zubi.js.Bridge
                 var html = exists ? await File.ReadAllTextAsync(full) : Resources.ErrorPage;
 
                 if (req.HttpMethod == "GET")
-                {                    
+                {
+                    // No es una petición XHR o Fetch, es una recarga de página
+                    if ((ctx.Request.Headers["Accept"] ?? "").StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+                        _plugins.DisposeAll();
+                    
                     var tabToken = _session.ConsumeMasterToken(req.QueryString["token"]);
                     var meta = tabToken is not null ? $"<meta name=\"bridge-token\" content=\"{tabToken}\">" : string.Empty;
                     var script = "<script>";

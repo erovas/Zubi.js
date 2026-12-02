@@ -58,6 +58,7 @@ namespace Zubi.js.Bridge.Shims
                 try
                 {
                     client = await _listener!.AcceptTcpClientAsync(ct);
+                    client.NoDelay = true;   // ← desactiva Nagle (TCP_NODELAY)
                 }
                 catch (OperationCanceledException) { break; }
                 catch (ObjectDisposedException) { break; }
@@ -128,66 +129,84 @@ namespace Zubi.js.Bridge.Shims
             return (addr, port);
         }
 
-        // Lee exactamente hasta CRLFCRLF, byte a byte (para no romper WebSockets con over-read).
+        // Lee en bloques y busca \r\n\r\n con solapamiento de 3 bytes entre lecturas.
+        // El posible "sobrante" (cuerpo POST / primeros frames WS) se descarta:
+        // - En HTTP normal no procesamos body.
+        // - En WebSocket, el cliente NO puede enviar frames antes de recibir el 101 (RFC 6455 §4.1).
         private static async Task<HttpListenerRequest> ParseRequestAsync(NetworkStream stream, CancellationToken ct)
         {
-            var buffer = new List<byte>(512);
-            var one = new byte[1];
+            var readBuffer = new byte[8192];
+            var headerBuffer = new byte[1024];
+            int headerLen = 0;
 
             while (true)
             {
-                int n = await stream.ReadAsync(one, 0, 1, ct);
-                if (n == 0) throw new EndOfStreamException("Connection closed while reading headers.");
-                buffer.Add(one[0]);
+                int n = await stream.ReadAsync(readBuffer.AsMemory(0, readBuffer.Length), ct);
+                if (n == 0) 
+                    throw new EndOfStreamException("Connection closed while reading headers.");
 
-                int c = buffer.Count;
-                if (c >= 4 &&
-                    buffer[c - 4] == (byte)'\r' && buffer[c - 3] == (byte)'\n' &&
-                    buffer[c - 2] == (byte)'\r' && buffer[c - 1] == (byte)'\n')
-                    break;
+                int prevLen = headerLen;
+                if (headerLen + n > headerBuffer.Length)
+                    Array.Resize(ref headerBuffer, Math.Max(headerBuffer.Length * 2, headerLen + n));
 
-                if (c > 65536) throw new InvalidOperationException("Request headers too large.");
+                Buffer.BlockCopy(readBuffer, 0, headerBuffer, headerLen, n);
+                headerLen += n;
+
+                // Buscar \r\n\r\n desde 3 bytes antes del bloque anterior (por si el delimitador cruza el borde)
+                int searchStart = Math.Max(0, prevLen - 3);
+                int headerEnd = -1;
+                for (int i = searchStart; i <= headerLen - 4; i++)
+                {
+                    if (headerBuffer[i] == (byte)'\r' && headerBuffer[i + 1] == (byte)'\n' && headerBuffer[i + 2] == (byte)'\r' && headerBuffer[i + 3] == (byte)'\n')
+                    {
+                        headerEnd = i + 4;
+                        break;
+                    }
+                }
+
+                if (headerEnd < 0)
+                {
+                    if (headerLen > 65536) 
+                        throw new InvalidOperationException("Request headers too large.");
+
+                    continue;
+                }
+
+                // Parsear la cabecera (sin el \r\n\r\n final)
+                var text = Encoding.ASCII.GetString(headerBuffer, 0, headerEnd - 4);
+                var lines = text.Split("\r\n");
+                if (lines.Length == 0) 
+                    throw new InvalidOperationException("Empty request.");
+
+                var requestLine = lines[0].Split(' ');
+                if (requestLine.Length < 3) 
+                    throw new InvalidOperationException("Malformed request line.");
+
+                var method = requestLine[0];
+                var target = requestLine[1];
+
+                var headers = new NameValueCollection(StringComparer.OrdinalIgnoreCase);
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    var line = lines[i];
+                    if (string.IsNullOrEmpty(line)) 
+                        continue;
+
+                    int colon = line.IndexOf(':');
+                    if (colon <= 0) 
+                        continue;
+
+                    headers.Add(line.Substring(0, colon).Trim(), line.Substring(colon + 1).Trim());
+                }
+
+                Uri url;
+                if (Uri.TryCreate(target, UriKind.Absolute, out var abs) && (abs.Scheme == Uri.UriSchemeHttp || abs.Scheme == Uri.UriSchemeHttps))
+                    url = abs;
+                else
+                    url = new Uri($"http://{headers["Host"] ?? "localhost"}{target}");
+
+                return new HttpListenerRequest(method, url, headers, ParseQueryString(url.Query));
             }
-
-            var raw = new byte[buffer.Count - 4];
-            buffer.CopyTo(0, raw, 0, raw.Length);
-            var text = Encoding.ASCII.GetString(raw);
-            var lines = text.Split("\r\n");
-            if (lines.Length == 0) throw new InvalidOperationException("Empty request.");
-
-            var requestLine = lines[0].Split(' ');
-            if (requestLine.Length < 3) throw new InvalidOperationException("Malformed request line.");
-
-            var method = requestLine[0];
-            var target = requestLine[1];
-
-            var headers = new NameValueCollection(StringComparer.OrdinalIgnoreCase);
-            for (int i = 1; i < lines.Length; i++)
-            {
-                var line = lines[i];
-                if (string.IsNullOrEmpty(line)) continue;
-                int colon = line.IndexOf(':');
-                if (colon <= 0) continue;
-                var name = line.Substring(0, colon).Trim();
-                var value = line.Substring(colon + 1).Trim();
-                headers.Add(name, value);
-            }
-
-            Uri url;
-            if (Uri.TryCreate(target, UriKind.Absolute, out var abs) &&
-                (abs.Scheme == Uri.UriSchemeHttp || abs.Scheme == Uri.UriSchemeHttps))
-            {
-                url = abs;
-            }
-            else
-            {
-                var host = headers["Host"] ?? "localhost";
-                url = new Uri($"http://{host}{target}");
-            }
-
-            var queryString = ParseQueryString(url.Query);
-
-            return new HttpListenerRequest(method, url, headers, queryString);
         }
 
         private static NameValueCollection ParseQueryString(string? query)

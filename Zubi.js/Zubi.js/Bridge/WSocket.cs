@@ -82,7 +82,7 @@ namespace Zubi.js.Bridge
             finally 
             {
                 ConnectedSockets.TryRemove(socketId, out _);
-                _plugins.DisposeAll();
+                //_plugins.DisposeAll();
                 _tracker.OnDisconnected();
             }
         }
