@@ -102,6 +102,13 @@ namespace Zubi.js.Bridge
 
             if (rel == Utils.ZUBI_BRIDGE)
             {
+                var dest = ctx.Request.Headers["Sec-Fetch-Dest"] ?? "";
+                var mode = ctx.Request.Headers["Sec-Fetch-Mode"] ?? "";
+
+                // <script src="...">
+                if (dest == "script" && mode == "no-cors")
+                    _plugins.DisposeAll();
+
                 await WriteBytesAsync(ctx, 200, Encoding.UTF8.GetBytes(Resources.MainScript), GetContentType(rel), true);
                 return;
             }
