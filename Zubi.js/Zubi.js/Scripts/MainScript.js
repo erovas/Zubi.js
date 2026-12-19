@@ -9,20 +9,33 @@
         return;
 
     // ---- Token ----
-    const meta = document.querySelector('meta[name="bridge-token"]');
-    let TOKEN = meta?.content;
+    const metaToken = document.querySelector('meta[name="bridge-token"]');
+    const metaOrigin = document.querySelector('meta[name="bridge-origin"]');
+    let TOKEN = metaToken?.content;
+    let ORIGIN = metaOrigin?.content;
     let HOST = location.host;
 
+    if(ORIGIN){
+        const url = new URL(ORIGIN);
+        HOST = url.host;
+    }
+
+    // Es desde otra pagina
     if(!TOKEN && location.hash){
         const query = location.hash.split('?')[1] || '';
         const params = new URLSearchParams(query);
         TOKEN = params.get('token');
-        const url = new URL(params.get('origin'));
+        ORIGIN = params.get('origin');
+        const url = new URL(ORIGIN);
         HOST = url.host;
     }
 
-    if (!TOKEN)
+    if (!TOKEN){
         TOKEN = sessionStorage.getItem('bridge_token');
+        ORIGIN = sessionStorage.getItem('bridge_origin');
+        const url = new URL(ORIGIN);
+        HOST = url.host;
+    }
 
     if (!TOKEN) {
         console.error(`[${NAME}] without token.`);
@@ -30,6 +43,7 @@
     }
 
     sessionStorage.setItem('bridge_token', TOKEN);
+    sessionStorage.setItem('bridge_origin', ORIGIN);
 
     // ---- WebSocket ----
     const wsUrl = `ws://${HOST}/ws?token=${encodeURIComponent(TOKEN)}`;
@@ -482,7 +496,7 @@
         Navigate(url){
             const u = new URL(url);
             if (u.origin !== location.origin) 
-                u.hash = `zubi?${new URLSearchParams({ token: TOKEN, origin: location.origin })}`
+                u.hash = `zubi?${new URLSearchParams({ token: TOKEN, origin: ORIGIN })}`
             
             location.href = u.toString();
         }

@@ -30,7 +30,8 @@ namespace Zubi.js
                 shutdownTcs.TrySetResult(true);
             };
 
-            var server = new FileServer($"{localOrigin}/", srcPath, session, plugins);
+            // Hacemos que FileServer acepte conexiones desde localhost o IP local.
+            var server = new FileServer($"http://0.0.0.0:{port}/", srcPath, session, plugins, localOrigin);
             var bridge = new WSocket(
                 session,
                 plugins,
@@ -49,7 +50,8 @@ namespace Zubi.js
 
             server.Start();
 
-            var url = $"{localOrigin}/?token={session.MasterToken}";
+            // Abrir navegador como localhost, para que sea como https.
+            var url = $"http://127.0.0.1:{port}/?token={session.MasterToken}&origin={localOrigin}";
             Console.WriteLine($"Servidor:    {localOrigin}");
             Console.WriteLine($"Master:      {session.MasterToken.Substring(0, 12)}…");
             Console.WriteLine($"Abriendo:    {url}");

@@ -15,14 +15,16 @@ namespace Zubi.js.Bridge
         private readonly string _rootPath;
         private readonly SessionStore _session;
         private readonly Plugins _plugins;
+        private readonly string _origin;
         public Func<HttpListenerContext, Task>? WebSocketHandler { get; set; }
 
-        public FileServer(string baseUrl, string rootPath, SessionStore session, Plugins plugins)
+        public FileServer(string baseUrl, string rootPath, SessionStore session, Plugins plugins, string origin = "")
         {
             _listener.Prefixes.Add(baseUrl);
             _rootPath = Path.GetFullPath(rootPath);
             _session = session;
             _plugins = plugins;
+            _origin = origin;
         }
 
         public void Start()
@@ -102,13 +104,7 @@ namespace Zubi.js.Bridge
 
             if (rel == Utils.ZUBI_BRIDGE)
             {
-                var dest = ctx.Request.Headers["Sec-Fetch-Dest"] ?? "";
-                var mode = ctx.Request.Headers["Sec-Fetch-Mode"] ?? "";
-
-                // <script src="...">
-                if (dest == "script" && mode == "no-cors")
-                    _plugins.DisposeAll();
-
+                _plugins.DisposeAll();
                 await WriteBytesAsync(ctx, 200, Encoding.UTF8.GetBytes(Resources.MainScript), GetContentType(rel), true);
                 return;
             }
@@ -132,14 +128,17 @@ namespace Zubi.js.Bridge
                         _plugins.DisposeAll();
                     
                     var tabToken = _session.ConsumeMasterToken(req.QueryString["token"]);
-                    var meta = tabToken is not null ? $"<meta name=\"bridge-token\" content=\"{tabToken}\">" : string.Empty;
-                    var script = "<script>";
-                    script += Environment.NewLine;
-                    script += Resources.MainScript;
-                    script += Environment.NewLine;
-                    script += "</script>";
-                    var result = Environment.NewLine + meta + Environment.NewLine + script + Environment.NewLine;
-                    html = result + html;
+                    if (tabToken is not null)
+                    {
+                        var metaToken = $"<meta name=\"bridge-token\" content=\"{tabToken}\">";
+                        var metaOrigin = $"<meta name=\"bridge-origin\" content=\"{_origin}\">";
+                        var result = metaToken + Environment.NewLine;
+                        result += metaOrigin + Environment.NewLine;
+                        result += "<script>" + Environment.NewLine;
+                        result += Resources.MainScript + Environment.NewLine;
+                        result += "</script>" + Environment.NewLine;
+                        html = result + html;
+                    }
                 }
 
                 await WriteBytesAsync(ctx, 200, Encoding.UTF8.GetBytes(html), contentType, true);
