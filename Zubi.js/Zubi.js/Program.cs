@@ -19,6 +19,7 @@ namespace Zubi.js
             var configBrowser = config.Browser;
             var port = Utils.FindFreePort(configBrowser.DebugPort);
             var localOrigin = Utils.GetUrlPort(port);
+            var localHost = $"http://127.0.0.1:{port}";
             var srcPath = Utils.ResolveDirectory(configBrowser.Directory);
             var plugins = new Plugins(config.Plugins);
             var session = new SessionStore();
@@ -36,7 +37,7 @@ namespace Zubi.js
                 session,
                 plugins,
                 tracker,
-                new[] { localOrigin }.Concat(config.AllowedOrigins).ToArray());
+                config.AllowedOrigins.Length > 0 ? [localOrigin, localHost, .. config.AllowedOrigins] : []);
 
             server.WebSocketHandler = bridge.HandleAsync;
 
@@ -51,7 +52,7 @@ namespace Zubi.js
             server.Start();
 
             // Abrir navegador como localhost, para que sea como https.
-            var url = $"http://127.0.0.1:{port}/?token={session.MasterToken}&origin={localOrigin}";
+            var url = $"{localHost}/?token={session.MasterToken}&origin={localOrigin}";
             Console.WriteLine($"Servidor:    {localOrigin}");
             Console.WriteLine($"Master:      {session.MasterToken.Substring(0, 12)}…");
             Console.WriteLine($"Abriendo:    {url}");
