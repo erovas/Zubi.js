@@ -459,6 +459,30 @@
 
                 return callable;
             },
+            set(_, prop, value) {
+                if (typeof prop !== 'string') 
+                    return false;
+
+                switch (prop) {
+                    case 'then':
+                    case 'catch':
+                    case 'finally':
+                        return false;
+
+                    case 'UID':
+                        return false;
+
+                    case 'AddEventListener':
+                    case 'RemoveEventListener':
+                    case 'DispatchEvent':
+                    case 'Dispose':
+                        return false;
+
+                    default:
+                        Bridge.Call(uid, prop, [value]);
+                        return true;
+                }
+            },
         });
     }
 
